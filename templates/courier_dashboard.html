@@ -1,0 +1,199 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Панель курьера</h1>
+            <p class="text-gray-600 mt-1">Добро пожаловать, {{ courier.name }}!</p>
+        </div>
+        <div>
+            <select id="statusToggle" onchange="updateMyStatus(this.value)" class="px-4 py-2 rounded-lg border border-gray-300">
+                <option value="available" {% if courier.status == 'available' %}selected{% endif %}>🟢 Доступен</option>
+                <option value="busy" {% if courier.status == 'busy' %}selected{% endif %}>🟡 Занят</option>
+                <option value="offline" {% if courier.status == 'offline' %}selected{% endif %}>⚫ Офлайн</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-gradient-to-r from-blue-500 to-blue-600 rounded-xl shadow-md p-6 text-white">
+            <p class="text-sm opacity-90">Всего доставок</p>
+            <p class="text-3xl font-bold">{{ stats.total_orders }}</p>
+        </div>
+        <div class="bg-gradient-to-r from-green-500 to-green-600 rounded-xl shadow-md p-6 text-white">
+            <p class="text-sm opacity-90">Доставлено сегодня</p>
+            <p class="text-3xl font-bold">{{ stats.completed_today }}</p>
+        </div>
+        <div class="bg-gradient-to-r from-orange-500 to-orange-600 rounded-xl shadow-md p-6 text-white">
+            <p class="text-sm opacity-90">Активных заказов</p>
+            <p class="text-3xl font-bold">{{ stats.active_orders }}</p>
+        </div>
+    </div>
+
+    {% if available_orders %}
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="px-6 py-4 bg-gradient-to-r from-green-50 to-green-100 border-b border-green-200">
+            <h2 class="text-xl font-bold text-green-800">📦 Доступные заказы для самовыбора</h2>
+            <p class="text-sm text-green-600 mt-1">Выберите заказ, который хотите доставить</p>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Номер</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Клиент</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Адрес доставки</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Приоритет</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in available_orders %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ order.order_number }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.customer_name }}<br><span class="text-xs">{{ order.customer_phone }}</span></td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.delivery_address }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold
+                                {% if order.priority == 3 %}bg-red-100 text-red-800
+                                {% elif order.priority == 2 %}bg-orange-100 text-orange-800
+                                {% else %}bg-green-100 text-green-800{% endif %}">
+                                {% if order.priority == 3 %}🔥 Очень срочно
+                                {% elif order.priority == 2 %}⚡ Срочно
+                                {% else %}📦 Обычный{% endif %}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            <button onclick="takeOrder({{ order.id }})" class="bg-green-600 hover:bg-green-700 text-white px-4 py-1 rounded-lg text-sm transition-all">
+                                Взять заказ
+                            </button>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200">
+            <h2 class="text-xl font-bold text-gray-800">Мои заказы</h2>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Номер</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Клиент</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Адрес доставки</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Статус</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Время доставки</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Действия</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in orders %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ order.order_number }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.customer_name }}<br><span class="text-xs">{{ order.customer_phone }}</span></td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.delivery_address }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold
+                                {% if order.status == 'assigned' %}bg-blue-100 text-blue-800
+                                {% elif order.status == 'picked_up' %}bg-purple-100 text-purple-800
+                                {% elif order.status == 'delivering' %}bg-indigo-100 text-indigo-800
+                                {% elif order.status == 'delivered' %}bg-green-100 text-green-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ get_status_rus(order.status) }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            {% if order.delivered_at %}
+                                {% if order.actual_time %}
+                                    {{ order.actual_time }} мин.
+                                {% else %}
+                                    {{ ((order.delivered_at - order.assigned_at).total_seconds() / 60)|int }} мин.
+                                {% endif %}
+                            {% elif order.assigned_at %}
+                                В процессе...
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                        <td class="px-6 py-4 text-sm">
+                            <select onchange="updateOrderStatus({{ order.id }}, this.value)" class="text-sm rounded-lg border-gray-300">
+                                <option value="">Выберите действие</option>
+                                {% if order.status == 'assigned' %}
+                                    <option value="picked_up">📦 Забрал заказ</option>
+                                {% elif order.status == 'picked_up' %}
+                                    <option value="delivering">🚚 Начать доставку</option>
+                                {% elif order.status == 'delivering' %}
+                                    <option value="delivered">✅ Доставить</option>
+                                {% endif %}
+                                {% if order.status not in ['delivered', 'cancelled'] %}
+                                    <option value="cancelled">❌ Отменить</option>
+                                {% endif %}
+                            </select>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="6" class="px-6 py-8 text-center text-gray-500">У вас пока нет заказов</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+async function takeOrder(orderId) {
+    if (confirm('Вы уверены, что хотите взять этот заказ?')) {
+        const response = await fetch(`/courier/take-order/${orderId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' }
+        });
+        const data = await response.json();
+        if (data.success) {
+            location.reload();
+        } else {
+            alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        }
+    }
+}
+
+async function updateOrderStatus(orderId, newStatus) {
+    if (!newStatus) return;
+    const response = await fetch(`/courier/order/${orderId}/update-status`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus })
+    });
+    const data = await response.json();
+    if (data.success) {
+        location.reload();
+    } else {
+        alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+    }
+}
+
+async function updateMyStatus(newStatus) {
+    const response = await fetch('/api/courier/update-status', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ 
+            courier_id: {{ courier.id }},
+            status: newStatus 
+        })
+    });
+    const data = await response.json();
+    if (!data.success) {
+        alert('Ошибка: ' + (data.error || 'Неизвестная ошибка'));
+        location.reload();
+    }
+}
+</script>
+{% endblock %}

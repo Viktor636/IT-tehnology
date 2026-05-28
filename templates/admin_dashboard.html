@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="space-y-6">
+    <div class="flex justify-between items-center">
+        <div>
+            <h1 class="text-3xl font-bold text-gray-900">Админ панель</h1>
+            <p class="text-gray-600 mt-1">Добро пожаловать, {{ current_user.username }}!</p>
+        </div>
+        <div class="flex space-x-3">
+            <button onclick="refreshAll()" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg transition-all flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+                </svg>
+                <span>Обновить</span>
+            </button>
+            <button onclick="autoAssignOrders()" class="bg-green-600 hover:bg-green-700 text-white px-6 py-2 rounded-lg transition-all flex items-center space-x-2">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                </svg>
+                <span>Авто-распределение</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- Статистика (остается без изменений) -->
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Всего заказов</p>
+                    <p class="text-3xl font-bold text-gray-800">{{ stats.total_orders }}</p>
+                </div>
+                <div class="bg-blue-100 rounded-full p-3">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">В обработке</p>
+                    <p class="text-3xl font-bold text-orange-600">{{ stats.delivering_orders }}</p>
+                </div>
+                <div class="bg-orange-100 rounded-full p-3">
+                    <svg class="w-6 h-6 text-orange-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-md p-6 hover:shadow-lg transition-all">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-gray-500 text-sm">Активные курьеры</p>
+                    <p class="text-3xl font-bold text-purple-600">{{ stats.active_couriers }}/{{ stats.total_couriers }}</p>
+                </div>
+                <div class="bg-purple-100 rounded-full p-3">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path>
+                    </svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Критические заказы и последние заказы (остаются без изменений) -->
+    {% if critical_orders %}
+    <div class="bg-red-50 border-l-4 border-red-500 rounded-lg p-4">
+        <h3 class="text-red-800 font-bold mb-3">⚠️ Заказы, ожидающие более 30 минут</h3>
+        <div class="space-y-2">
+            {% for order in critical_orders %}
+            <div class="flex justify-between items-center">
+                <span class="text-sm text-red-700">№{{ order.order_number }} - {{ order.customer_name }}</span>
+                <button onclick="assignOrder({{ order.id }})" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">
+                    Срочно назначить
+                </button>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+
+    <div class="bg-white rounded-xl shadow-md overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+            <h2 class="text-xl font-bold text-gray-800">Последние заказы</h2>
+            <a href="/admin/orders" class="text-blue-600 hover:text-blue-800">Все заказы →</a>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200">
+                <thead class="bg-gray-50">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Номер</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Клиент</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Статус</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Курьер</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Время доставки</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for order in recent_orders %}
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4 text-sm font-medium text-gray-900">{{ order.order_number }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.customer_name }}</td>
+                        <td class="px-6 py-4 text-sm">
+                            <span class="px-2 py-1 rounded-full text-xs font-semibold
+                                {% if order.status == 'pending' %}bg-yellow-100 text-yellow-800
+                                {% elif order.status == 'assigned' %}bg-blue-100 text-blue-800
+                                {% elif order.status == 'picked_up' %}bg-purple-100 text-purple-800
+                                {% elif order.status == 'delivering' %}bg-indigo-100 text-indigo-800
+                                {% elif order.status == 'delivered' %}bg-green-100 text-green-800
+                                {% else %}bg-gray-100 text-gray-800{% endif %}">
+                                {{ get_status_rus(order.status) }}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-500">{{ order.courier.name if order.courier else 'Не назначен' }}</td>
+                        <td class="px-6 py-4 text-sm text-gray-500">
+                            {% if order.delivered_at %}
+                                {% if order.actual_time %}
+                                    {{ order.actual_time }} мин.
+                                {% else %}
+                                    -
+                                {% endif %}
+                            {% else %}
+                                -
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+<script>
+async function refreshAll() {
+    const response = await fetch('/api/refresh-all', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' }
+    });
+    const data = await response.json();
+    if (data.success) {
+        location.reload();
+    } else {
+        alert('Ошибка при обновлении');
+    }
+}
+
+async function autoAssignOrders() {
+    const response = await fetch('/api/assign-auto', { method: 'POST' });
+    const data = await response.json();
+    if (data.assigned > 0) {
+        alert(`Назначено ${data.assigned} заказов`);
+        location.reload();
+    } else {
+        alert('Нет доступных курьеров');
+    }
+}
+
+async function assignOrder(orderId) {
+    const response = await fetch('/api/available-couriers');
+    const couriers = await response.json();
+    if (couriers.length === 0) {
+        alert('Нет доступных курьеров');
+        return;
+    }
+    const courierList = couriers.map(c => `${c.id}: ${c.name}`).join('\n');
+    const courierId = prompt(`Выберите ID курьера:\n${courierList}`);
+    if (courierId) {
+        await fetch(`/order/${orderId}/assign`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ courier_id: parseInt(courierId) })
+        });
+        location.reload();
+    }
+}
+</script>
+{% endblock %}

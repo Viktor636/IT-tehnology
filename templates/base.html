@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LogiTrack - Логистический сервис</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .transition-all {
+            transition: all 0.3s ease;
+        }
+        .animate-bounce-in {
+            animation: bounceIn 0.5s ease-out;
+        }
+        @keyframes bounceIn {
+            0% {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            60% {
+                transform: translateX(-10%);
+            }
+            100% {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        .status-badge {
+            transition: all 0.2s ease;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    {% if current_user.is_authenticated and current_user.is_admin() %}
+    <nav class="bg-gradient-to-r from-blue-600 to-blue-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        <span class="ml-2 text-white font-bold text-xl">LogiTrack Админ</span>
+                    </div>
+                    <div class="flex space-x-4">
+                        <a href="/admin" class="text-gray-200 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-all">Дашборд</a>
+                        <a href="/admin/orders" class="text-gray-200 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-all">Заказы</a>
+                        <a href="/admin/couriers" class="text-gray-200 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-all">Курьеры</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-white text-sm">{{ current_user.username }}</span>
+                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-all">Выйти</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    {% if current_user.is_authenticated and current_user.is_courier() %}
+    <nav class="bg-gradient-to-r from-green-600 to-green-800 shadow-lg">
+        <div class="max-w-7xl mx-auto px-4">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center space-x-8">
+                    <div class="flex items-center">
+                        <svg class="w-8 h-8 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7h12m0 0l-4-4m4 4l-4 4m0 6H4m0 0l4 4m-4-4l4-4"></path>
+                        </svg>
+                        <span class="ml-2 text-white font-bold text-xl">LogiTrack Курьер</span>
+                    </div>
+                    <div class="flex space-x-4">
+                        <a href="/courier" class="text-gray-200 hover:text-white px-3 py-2 rounded-md text-sm font-medium transition-all">Мои заказы</a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <span class="text-white text-sm">{{ current_user.username }}</span>
+                    <a href="/logout" class="bg-red-500 hover:bg-red-600 text-white px-3 py-1 rounded text-sm transition-all">Выйти</a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+            {% for category, message in messages %}
+                <div class="fixed top-20 right-4 z-50 animate-bounce-in">
+                    <div class="bg-green-100 border-l-4 border-green-500 text-green-700 p-4 rounded shadow-lg" role="alert">
+                        <p>{{ message }}</p>
+                    </div>
+                </div>
+            {% endfor %}
+        {% endif %}
+    {% endwith %}
+
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        setTimeout(() => {
+            const flashes = document.querySelectorAll('.animate-bounce-in');
+            flashes.forEach(flash => {
+                flash.style.opacity = '0';
+                setTimeout(() => flash.remove(), 300);
+            });
+        }, 3000);
+    </script>
+</body>
+</html>
